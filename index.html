@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f6fde">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gezinschat">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>Gezinschat</title>
+<style>
+  :root {
+    --blauw: #2f6fde;
+    --achtergrond: #f3f5fa;
+    --kaart: #ffffff;
+    --tekst: #1d2433;
+    --grijs: #6b7385;
+    --rand: #dfe3ec;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 19px;
+    background: var(--achtergrond);
+    color: var(--tekst);
+    display: flex; flex-direction: column;
+  }
+  button { font: inherit; cursor: pointer; }
+  .verborgen { display: none !important; }
+
+  /* Welkomstscherm */
+  #welkom {
+    flex: 1; display: flex; flex-direction: column; justify-content: center;
+    padding: 24px; max-width: 480px; margin: 0 auto; width: 100%; gap: 18px;
+  }
+  #welkom h1 { margin: 0; font-size: 32px; }
+  #welkom p { margin: 0; color: var(--grijs); }
+  label { font-weight: 600; display: block; margin-bottom: 6px; }
+  input[type=text], input[type=password] {
+    width: 100%; font: inherit; padding: 14px 16px; border-radius: 14px;
+    border: 2px solid var(--rand); background: var(--kaart);
+  }
+  input:focus { outline: none; border-color: var(--blauw); }
+  .kleuren { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; justify-items: center; }
+  .kleur {
+    width: 46px; height: 46px; border-radius: 50%; border: 4px solid transparent;
+  }
+  .kleur[aria-pressed=true] { border-color: var(--tekst); }
+  #profielKnop {
+    margin-top: 12px; width: 100%; display: flex; align-items: center; gap: 12px;
+    background: var(--kaart); border: 2px solid var(--rand); border-radius: 16px; padding: 8px 12px; font-size: 18px; font-weight: 600; text-align: left;
+  }
+  #profielKnop[aria-pressed=true] { border-color: var(--tekst); }
+  #profielKnop .rondje {
+    width: 46px; height: 46px; border-radius: 50%; background: var(--achtergrond) center/cover; display: grid; place-items: center; font-size: 24px; flex: none;
+  }
+  .bericht .naam { display: flex; align-items: center; gap: 6px; }
+  .bericht .naam img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }
+  .groot {
+    background: var(--blauw); color: #fff; border: 0; border-radius: 16px;
+    padding: 16px; font-size: 21px; font-weight: 700;
+  }
+  .groot:disabled { opacity: .5; }
+
+  /* Chatscherm */
+  header {
+    background: var(--blauw); color: #fff; padding: 14px 16px;
+    padding-top: max(14px, env(safe-area-inset-top));
+    display: flex; align-items: center; gap: 12px;
+  }
+  header h2 { margin: 0; font-size: 22px; flex: 1; }
+  header button {
+    background: rgba(255,255,255,.2); color: #fff; border: 0; border-radius: 12px;
+    padding: 8px 12px; font-size: 16px;
+  }
+  #modus {
+    background: #fff4d6; color: #6b4d00; font-size: 15px; padding: 8px 16px; text-align: center;
+  }
+  #berichten {
+    flex: 1; overflow-y: auto; padding: 16px 12px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .dag { align-self: center; font-size: 14px; color: var(--grijs); margin: 8px 0; }
+  .bericht { max-width: 82%; display: flex; flex-direction: column; }
+  .bericht.van-mij { align-self: flex-end; align-items: flex-end; }
+  .bericht .naam { font-size: 14px; font-weight: 700; margin: 0 8px 2px; }
+  .bericht .ballon {
+    background: var(--kaart); padding: 10px 14px; border-radius: 18px;
+    border-bottom-left-radius: 6px; box-shadow: 0 1px 2px rgba(0,0,0,.08);
+    word-wrap: break-word; white-space: pre-wrap;
+  }
+  .bericht.van-mij .ballon {
+    background: var(--blauw); color: #fff; border-bottom-left-radius: 18px; border-bottom-right-radius: 6px;
+  }
+  .bericht .ballon.alleen-emoji { font-size: 44px; background: transparent; box-shadow: none; padding: 0 4px; }
+  .bericht .tijd { font-size: 12px; color: var(--grijs); margin: 2px 8px 0; }
+  #leeg { margin: auto; text-align: center; color: var(--grijs); }
+
+  /* Snelle knoppen en invoer */
+  #snel {
+    display: flex; gap: 8px; overflow-x: auto; padding: 8px 12px 0; scrollbar-width: none;
+  }
+  #snel button {
+    flex: none; background: var(--kaart); border: 2px solid var(--rand); border-radius: 999px;
+    padding: 8px 14px; font-size: 17px; white-space: nowrap;
+  }
+  #emoji {
+    display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; padding: 8px 12px 0;
+  }
+  #emoji button { background: none; border: 0; font-size: 32px; padding: 4px; border-radius: 10px; }
+  #emoji button:active { background: var(--rand); }
+  form#invoer {
+    display: flex; gap: 8px; padding: 10px 12px;
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+    align-items: center;
+  }
+  #tekst {
+    flex: 1; font: inherit; padding: 12px 16px; border-radius: 24px;
+    border: 2px solid var(--rand); background: var(--kaart); min-width: 0;
+  }
+  .rond {
+    width: 52px; height: 52px; border-radius: 50%; border: 0; flex: none;
+    display: grid; place-items: center; font-size: 26px;
+  }
+  #emojiKnop, #fotoKnop { background: var(--kaart); border: 2px solid var(--rand); }
+  .bericht .ballon.foto { padding: 4px; background: var(--kaart) !important; }
+  .bericht .ballon.foto img { display: block; max-width: 100%; max-height: 320px; border-radius: 14px; cursor: zoom-in; }
+  #groot {
+    position: fixed; inset: 0; background: rgba(0,0,0,.9); display: grid; place-items: center; z-index: 10;
+  }
+  #groot img { max-width: 100%; max-height: 100%; }
+  #verstuur { background: var(--blauw); color: #fff; }
+</style>
+</head>
+<body>
+
+<!-- Welkomstscherm -->
+<section id="welkom" class="verborgen">
+  <h1>Gezinschat 👋</h1>
+  <p>Vul je naam in en kies een kleur of een foto. Dit hoef je maar één keer te doen.</p>
+  <div>
+    <label for="naam">Hoe heet je?</label>
+    <input id="naam" type="text" maxlength="20" autocomplete="given-name" placeholder="Bijvoorbeeld Mats">
+  </div>
+  <div>
+    <label>Kies je kleur</label>
+    <div class="kleuren" id="kleuren"></div>
+    <button type="button" id="profielKnop" aria-pressed="false"><span class="rondje" id="profielRondje">😀</span><span id="profielTekst">Of kies een foto van jezelf</span></button>
+    <input type="file" id="profielInvoer" accept="image/*" hidden>
+  </div>
+  <div id="codeBlok">
+    <label for="code">Gezinscode</label>
+    <div style="display:flex; gap:8px">
+      <input id="code" type="password" maxlength="40" autocomplete="off" placeholder="De geheime code van jullie gezin">
+      <button type="button" id="toonCode" aria-label="Code laten zien" aria-pressed="false" style="flex:none; width:56px; border-radius:14px; border:2px solid var(--rand); background:var(--kaart); font-size:24px">🙈</button>
+    </div>
+  </div>
+  <button class="groot" id="start" disabled>Start met chatten</button>
+</section>
+
+<!-- Chatscherm -->
+<section id="chat" class="verborgen" style="flex:1; display:flex; flex-direction:column; min-height:0;">
+  <header>
+    <h2>Gezinschat</h2>
+    <button id="wissel" title="Naam of kleur wijzigen">Ik ben <span id="ikNaam"></span></button>
+  </header>
+  <div id="modus" class="verborgen">Proefmodus: berichten blijven alleen in deze browser tot Firebase gekoppeld is.</div>
+  <div id="berichten"><div id="leeg">Nog geen berichten.<br>Zeg hallo! 👋</div></div>
+  <div id="snel"></div>
+  <div id="emoji" class="verborgen"></div>
+  <form id="invoer" autocomplete="off">
+    <button type="button" class="rond" id="emojiKnop" aria-label="Emoji kiezen">😊</button>
+    <button type="button" class="rond" id="fotoKnop" aria-label="Foto sturen">📷</button>
+    <input type="file" id="fotoInvoer" accept="image/*" hidden>
+    <input id="tekst" type="text" maxlength="500" placeholder="Typ een bericht…" enterkeyhint="send">
+    <button type="submit" class="rond" id="verstuur" aria-label="Versturen">➤</button>
+  </form>
+</section>
+<div id="groot" class="verborgen" title="Tik om te sluiten"><img alt="Foto groot"></div>
+
+<script type="module">
+import { firebaseConfig, vasteGezinscode } from "./firebase-config.js";
+
+const KLEUREN = ["#dc2626", "#ea580c", "#f59e0b", "#eab308", "#84cc16", "#16a34a",
+                 "#15803d", "#0f766e", "#0891b2", "#0ea5e9", "#2563eb", "#1e3a8a",
+                 "#4f46e5", "#7c3aed", "#c026d3", "#db2777", "#92400e", "#475569"];
+const SNEL = ["👍 Oké!", "Ik kom eraan 🏃", "Wat eten we? 🍝", "Ik ben thuis 🏠", "Ik hou van jou ❤️", "Kun je me bellen? 📞", "Ik ben moe 😴", "Help! 🙋"];
+const EMOJI = ["😀","😂","😍","😢","😡","😴","👍","👎","❤️","🎉","🍕","🍦","🏓","⚽","🎮","🐶","🐱","🚗","🏠","☀️","🌧️","🎂","🤗","🙏","💪"];
+
+const $ = (id) => document.getElementById(id);
+const ik = JSON.parse(localStorage.getItem("gezinschat-ik") || "null");
+let gekozenKleur = ik?.kleur || KLEUREN[10];
+let gekozenFoto = ik?.profiel || null;
+
+// ---------- Opslag: Firebase of proefmodus ----------
+const proefmodus = !firebaseConfig.apiKey;
+let opslag;
+
+async function maakFirebaseOpslag(code) {
+  const v = "10.12.2";
+  const { initializeApp } = await import(`https://www.gstatic.com/firebasejs/${v}/firebase-app.js`);
+  const { getAuth, signInAnonymously } = await import(`https://www.gstatic.com/firebasejs/${v}/firebase-auth.js`);
+  const fs = await import(`https://www.gstatic.com/firebasejs/${v}/firebase-firestore.js`);
+  const app = initializeApp(firebaseConfig);
+  await signInAnonymously(getAuth(app));
+  const db = fs.getFirestore(app);
+  const col = fs.collection(db, "gezinnen", code, "berichten");
+  return {
+    luister(cb) {
+      const q = fs.query(col, fs.orderBy("tijd", "asc"), fs.limitToLast(300));
+      return fs.onSnapshot(q, (snap) => {
+        cb(snap.docs.map((d) => {
+          const b = d.data();
+          return { ...b, tijd: b.tijd?.toMillis ? b.tijd.toMillis() : Date.now() };
+        }));
+      }, (err) => alertBalk("Kan berichten niet laden: " + err.message));
+    },
+    stuur(b) { return fs.addDoc(col, { ...b, tijd: fs.serverTimestamp() }); }
+  };
+}
+
+function maakProefOpslag(code) {
+  const sleutel = "gezinschat-proef-" + code;
+  const kanaal = "BroadcastChannel" in window ? new BroadcastChannel(sleutel) : null;
+  const lees = () => JSON.parse(localStorage.getItem(sleutel) || "[]");
+  let cb = () => {};
+  kanaal && (kanaal.onmessage = () => cb(lees()));
+  return {
+    luister(f) { cb = f; f(lees()); },
+    stuur(b) {
+      const lijst = lees(); lijst.push({ ...b, tijd: Date.now() });
+      localStorage.setItem(sleutel, JSON.stringify(lijst.slice(-300)));
+      cb(lees()); kanaal?.postMessage("nieuw");
+    }
+  };
+}
+
+function alertBalk(tekst) {
+  const m = $("modus"); m.textContent = tekst; m.classList.remove("verborgen");
+}
+
+// ---------- Welkomstscherm ----------
+function toonWelkom() {
+  $("chat").classList.add("verborgen");
+  $("welkom").classList.remove("verborgen");
+  $("naam").value = ik?.naam || "";
+  $("code").value = vasteGezinscode || ik?.code || "";
+  $("codeBlok").classList.toggle("verborgen", !!vasteGezinscode);
+  const wrap = $("kleuren"); wrap.innerHTML = "";
+  for (const k of KLEUREN) {
+    const b = document.createElement("button");
+    b.className = "kleur"; b.style.background = k; b.type = "button";
+    b.setAttribute("aria-label", "Kleur " + k);
+    b.setAttribute("aria-pressed", !gekozenFoto && k === gekozenKleur);
+    b.onclick = () => { gekozenKleur = k; gekozenFoto = null; toonProfiel(); wrap.querySelectorAll(".kleur").forEach((x) => x.setAttribute("aria-pressed", x === b)); };
+    wrap.appendChild(b);
+  }
+  toonProfiel();
+  controleer();
+}
+function toonProfiel() {
+  const rondje = $("profielRondje");
+  rondje.style.backgroundImage = gekozenFoto ? `url("${gekozenFoto}")` : "";
+  rondje.textContent = gekozenFoto ? "" : "😀";
+  $("profielTekst").textContent = gekozenFoto ? "Andere foto kiezen" : "Of kies een foto van jezelf";
+  $("profielKnop").setAttribute("aria-pressed", !!gekozenFoto);
+}
+$("profielKnop").onclick = () => $("profielInvoer").click();
+$("profielInvoer").onchange = async (e) => {
+  const f = e.target.files[0]; e.target.value = "";
+  if (!f) return;
+  try {
+    gekozenFoto = await verkleinFoto(f, 160, true);
+    $("kleuren").querySelectorAll(".kleur").forEach((x) => x.setAttribute("aria-pressed", false));
+    toonProfiel();
+  } catch (err) { alert(err.message); }
+};
+function controleer() { $("start").disabled = !($("naam").value.trim() && $("code").value.trim().length >= 4); }
+$("toonCode").onclick = () => {
+  const zicht = $("code").type === "password";
+  $("code").type = zicht ? "text" : "password";
+  $("toonCode").setAttribute("aria-pressed", zicht);
+  $("toonCode").setAttribute("aria-label", zicht ? "Code verbergen" : "Code laten zien");
+  $("toonCode").textContent = zicht ? "🐵" : "🙈";
+};
+$("naam").oninput = controleer; $("code").oninput = controleer;
+$("start").onclick = () => {
+  const nieuw = { naam: $("naam").value.trim(), kleur: gekozenKleur, profiel: gekozenFoto, code: (vasteGezinscode || $("code").value).trim().toLowerCase(),
+                  id: ik?.id || crypto.randomUUID() };
+  localStorage.setItem("gezinschat-ik", JSON.stringify(nieuw));
+  location.reload();
+};
+$("wissel").onclick = toonWelkom;
+
+// ---------- Chatscherm ----------
+const tijdFmt = new Intl.DateTimeFormat("nl-NL", { hour: "2-digit", minute: "2-digit" });
+const dagFmt = new Intl.DateTimeFormat("nl-NL", { weekday: "long", day: "numeric", month: "long" });
+const alleenEmoji = (t) => /^(\p{Extended_Pictographic}|\p{Emoji_Component}|\s|‍|️){1,8}$/u.test(t) && !/^[\d#*\s]+$/.test(t);
+
+function dagLabel(ms) {
+  const d = new Date(ms), vandaag = new Date(); const gisteren = new Date(Date.now() - 864e5);
+  if (d.toDateString() === vandaag.toDateString()) return "Vandaag";
+  if (d.toDateString() === gisteren.toDateString()) return "Gisteren";
+  return dagFmt.format(d);
+}
+
+function toonBerichten(lijst) {
+  const box = $("berichten");
+  const onderaan = box.scrollHeight - box.scrollTop - box.clientHeight < 120;
+  box.innerHTML = "";
+  if (!lijst.length) { box.innerHTML = '<div id="leeg">Nog geen berichten.<br>Zeg hallo! 👋</div>'; return; }
+  let vorigeDag = "", vorigeAfzender = "";
+  for (const b of lijst) {
+    const dag = dagLabel(b.tijd);
+    if (dag !== vorigeDag) {
+      const d = document.createElement("div"); d.className = "dag"; d.textContent = dag; box.appendChild(d);
+      vorigeDag = dag; vorigeAfzender = "";
+    }
+    const vanMij = b.afzender === ik.id;
+    const el = document.createElement("div");
+    el.className = "bericht" + (vanMij ? " van-mij" : "");
+    if (!vanMij && b.afzender !== vorigeAfzender) {
+      const n = document.createElement("div"); n.className = "naam"; n.style.color = b.kleur;
+      if (b.profiel) { const a = document.createElement("img"); a.src = b.profiel; a.alt = ""; n.appendChild(a); }
+      n.append(b.naam); el.appendChild(n);
+    }
+    const ballon = document.createElement("div");
+    if (b.foto) {
+      ballon.className = "ballon foto";
+      const img = document.createElement("img"); img.src = b.foto; img.alt = "Foto van " + b.naam; img.loading = "lazy";
+      img.onclick = () => { $("groot").querySelector("img").src = b.foto; $("groot").classList.remove("verborgen"); };
+      ballon.appendChild(img);
+    } else {
+      ballon.className = "ballon" + (alleenEmoji(b.tekst) ? " alleen-emoji" : "");
+      if (vanMij && !alleenEmoji(b.tekst)) ballon.style.background = b.kleur;
+      ballon.textContent = b.tekst;
+    }
+    const t = document.createElement("div"); t.className = "tijd"; t.textContent = tijdFmt.format(new Date(b.tijd));
+    el.append(ballon, t);
+    box.appendChild(el);
+    vorigeAfzender = b.afzender;
+  }
+  if (onderaan || lijst.at(-1)?.afzender === ik.id) box.scrollTop = box.scrollHeight;
+}
+
+// Foto verkleinen (max 1280 px, JPEG) zodat hij gratis in de database past.
+function verkleinFoto(bestand, max = 1280, vierkant = false) {
+  return new Promise((ok, fout) => {
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(img.src);
+      const c = document.createElement("canvas");
+      if (vierkant) {
+        const kant = Math.min(img.width, img.height);
+        c.width = c.height = max;
+        c.getContext("2d").drawImage(img, (img.width - kant) / 2, (img.height - kant) / 2, kant, kant, 0, 0, max, max);
+      } else {
+        const schaal = Math.min(1, max / Math.max(img.width, img.height));
+        c.width = Math.round(img.width * schaal); c.height = Math.round(img.height * schaal);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      }
+      let q = 0.75, data = c.toDataURL("image/jpeg", q);
+      while (data.length > 700000 && q > 0.3) { q -= 0.1; data = c.toDataURL("image/jpeg", q); }
+      ok(data);
+    };
+    img.onerror = () => fout(new Error("Deze foto kan niet geopend worden"));
+    img.src = URL.createObjectURL(bestand);
+  });
+}
+
+async function verstuurFoto(bestand) {
+  try {
+    const foto = await verkleinFoto(bestand);
+    await opslag.stuur({ tekst: "", foto, naam: ik.naam, kleur: ik.kleur, profiel: ik.profiel || null, afzender: ik.id });
+  } catch (e) { alertBalk("Foto versturen mislukt: " + e.message); }
+}
+
+function verstuur(tekst) {
+  tekst = tekst.trim(); if (!tekst) return;
+  opslag.stuur({ tekst, naam: ik.naam, kleur: ik.kleur, profiel: ik.profiel || null, afzender: ik.id })
+    ?.catch?.((e) => alertBalk("Versturen mislukt: " + e.message));
+}
+
+async function startChat() {
+  $("welkom").classList.add("verborgen");
+  $("chat").classList.remove("verborgen");
+  $("ikNaam").textContent = ik.naam;
+  for (const s of SNEL) {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = s;
+    b.onclick = () => verstuur(s); $("snel").appendChild(b);
+  }
+  for (const e of EMOJI) {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = e;
+    b.onclick = () => { verstuur(e); $("emoji").classList.add("verborgen"); };
+    $("emoji").appendChild(b);
+  }
+  $("emojiKnop").onclick = () => $("emoji").classList.toggle("verborgen");
+  $("fotoKnop").onclick = () => $("fotoInvoer").click();
+  $("fotoInvoer").onchange = (e) => { const f = e.target.files[0]; if (f) verstuurFoto(f); e.target.value = ""; };
+  $("groot").onclick = () => $("groot").classList.add("verborgen");
+  $("invoer").onsubmit = (e) => { e.preventDefault(); verstuur($("tekst").value); $("tekst").value = ""; $("tekst").focus(); };
+
+  try {
+    if (proefmodus) { $("modus").classList.remove("verborgen"); opslag = maakProefOpslag(ik.code); }
+    else { opslag = await maakFirebaseOpslag(ik.code); }
+    opslag.luister(toonBerichten);
+  } catch (e) {
+    alertBalk("Verbinden met Firebase lukt niet: " + e.message);
+  }
+}
+
+if (ik && vasteGezinscode) ik.code = vasteGezinscode.toLowerCase();
+if (ik?.naam && ik?.code) startChat(); else toonWelkom();
+
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+</script>
+</body>
+</html>
